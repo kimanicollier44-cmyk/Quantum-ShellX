@@ -11,14 +11,17 @@
 ![GitHub Actions](https://img.shields.io/badge/GitHub_Actions-CI-2088FF?logo=githubactions&logoColor=white)
 ![SHA256](https://img.shields.io/badge/SHA256-Ledger-111111)
 ![Stdlib](https://img.shields.io/badge/Stdlib_Only-Zero_Dependencies-2E7D32)
-![Tests](https://img.shields.io/badge/Tests-24_Passing-44CC11?logo=pytest&logoColor=white)
+![Tests](https://img.shields.io/badge/Tests-32_Passing-44CC11?logo=pytest&logoColor=white)
 ![License](https://img.shields.io/badge/License-MIT-yellow)
 ![Quantum](https://img.shields.io/badge/Quantum-4_Shells-8E75B2)
 ![Network](https://img.shields.io/badge/Network-Device_Router_Cloud_Server-0066CC)
 ![Gemini Pro](https://img.shields.io/badge/Gemini_Pro-Extended_Thinking-8E75B2)
 ![Muse](https://img.shields.io/badge/Muse-Advisor-FF6B35)
+![HoneypotX](https://img.shields.io/badge/HoneypotX-Log_Only-purple)
+![Sandbox-API](https://img.shields.io/badge/Sandbox--API-Chamber-orange)
+![Footprint Mask](https://img.shields.io/badge/Footprint-Mask-111111)
 
-☑️ *All 11 badge URLs verified live (HTTP 200) on 2026-12-05.*
+☑️ *All 14 badge URLs verified live (HTTP 200) on 2026-12-05.*
 
 ---
 
@@ -68,7 +71,11 @@
 | 19 | 🧠 Council decide | `decide --flow F-001` | Gemini Pro DECIDER + Muse advisor verdict |
 | 20 | 🔑 Gemini door | `gemini` | Live door status — key-gated, NOT verified-live |
 
-➕ Plus: `submit --flow F-001` (seals **only** on PROCEED ✅) and `check` (16 self-checks 🧪).
+| 21 | 🍯 HoneypotX | `honeypot` | 12 synthetic TEST-NET attempts against decoy shell endpoints (fake device, decoy router login, decoy bucket, decoy server shell) — classified {scanner 4, credential_harvest 3, shell_escape_probe 2, sqli_probe 2, malware_upload 1}, top threat 100, log-only, `listener_open=False`, `access_granted=False` |
+| 22 | 📦 Sandbox-API chamber | `sandbox` | The verbatim chamber (sha256 `28b3365c…`) detonates shell payloads as DATA only — escape payload → **HOLD_IN_CHAMBER**, clean notes → ALLOW_STATIC_STUDY, `executed=False`, network attempts 0 |
+| 23 | 🥷 SysAdmin footprint mask | `footprint` | From sysadmin-footprint-mask: purges 9 identifying env vars (HISTFILE, SSH_CLIENT, SSH_CONNECTION, SSH_TTY, SUDO_* ×3, USER, LOGNAME), sanitized baseline, volatile `/tmp/secure-workspace` 0700, leak checks + the 8 footprint HOLD gates |
+
+➕ Plus: `submit --flow F-001` (seals **only** on PROCEED ✅) and `check` (19 self-checks 🧪).
 
 **🎯 Seeded examples to try:** F-001 web request → **PROCEED ✅** (34ms round-trip) · F-007 wearable via the offline backup router 🛜💤 → **HOLD 🛑** · F-006 cross-region AI 🌍 (194ms vs 60ms budget) → **CONDITIONAL ⚠️** · F-008 unencrypted edge node 🔓 → **CONDITIONAL ⚠️**
 
@@ -139,10 +146,10 @@ flowchart LR
 git clone https://github.com/kimanicollier44-cmyk/Quantum-ShellX.git
 cd Quantum-ShellX
 
-# 2️⃣ Self-checks ✅ (expect CHECKS 16/16)
+# 2️⃣ Self-checks ✅ (expect CHECKS 19/19)
 python3 main.py check
 
-# 3️⃣ Tests 🧪 (expect 24 passed)
+# 3️⃣ Tests 🧪 (expect 32 passed)
 pip install pytest
 python3 -m pytest tests/ -q
 
@@ -239,18 +246,52 @@ flowchart LR
     C --> D["🖼️ assets/cover.png"]
 ```
 
-### 8️⃣ `tests/test_quantum_shellx.py` — 🧪 24 tests
+### 8️⃣ `honeypotx.py` — 🍯 HoneypotX decoy layer (log-only)
 
 ```mermaid
 flowchart LR
-    T["🧪 24 tests"] --> A["🌌 shells + nodes + flows"]
+    A["📜 12 synthetic TEST-NET attempts"] --> B["🍯 decoy shell endpoints<br/>device · router · cloud · server"]
+    B --> C["🏷️ classify: scanner · credential harvest<br/>shell escape · sqli · malware upload"]
+    C --> D["📊 threat scores + bursts<br/>listener_open = false · access_granted = false"]
+```
+
+### 9️⃣ `sandbox_api.py` — 📦 Sandbox-API chamber (verbatim)
+
+```mermaid
+flowchart TD
+    A["📥 shell payload (bytes)"] --> B["📦 Chamber<br/>verbatim, sha256 28b3365c…"]
+    B --> C["🔍 static analysis only<br/>executed = false · network = 0"]
+    C --> D{"markers found?"}
+    D -->|"yes"| H["🛑 HOLD_IN_CHAMBER"]
+    D -->|"no"| P["✅ ALLOW_STATIC_STUDY"]
+```
+
+### 🔟 `footprint_mask.py` — 🥷 SysAdmin footprint mask
+
+```mermaid
+flowchart LR
+    A["🌐 session env"] --> B["🧹 purge 9 vars<br/>HISTFILE · SSH_* · SUDO_* · USER · LOGNAME"]
+    B --> C["✨ sanitized baseline<br/>/tmp/secure-workspace 0700"]
+    C --> D["🔍 leak check"]
+    D --> E{"8 footprint gates?"}
+    E -->|"hit"| H["🛑 HOLD"]
+    E -->|"clear"| P["✅ PROCEED"]
+```
+
+### 1️⃣1️⃣ `tests/test_quantum_shellx.py` — 🧪 32 tests
+
+```mermaid
+flowchart LR
+    T["🧪 32 tests"] --> A["🌌 shells + nodes + flows"]
     T --> B["🔍 traces + routing + health"]
     T --> C["🔐 security + quantum links"]
     T --> D["🧠 council + door + ledger"]
-    A --> P["✅ 24 passed"]
+    T --> E["🍯 honeypot + 📦 chamber + 🥷 footprint mask"]
+    A --> P["✅ 32 passed"]
     B --> P
     C --> P
     D --> P
+    E --> P
 ```
 
 ---
@@ -261,23 +302,30 @@ flowchart LR
 Quantum-ShellX/ 🌌
 ├── 📖 README.md                  # this file — full spec, badges, diagrams
 ├── 📝 ABOUT.txt                  # exactly 350 characters — GitHub About text
-├── 🐳 Dockerfile                 # python:3.12-slim, runs main.py check
-├── 🎛️ main.py                    # CLI entry + 16 self-checks
+├── 🐳 Dockerfile                 # python:3.12-slim, copies all 9 modules, runs main.py check
+├── 🎛️ main.py                    # CLI entry + 19 self-checks
 ├── 🗄️ data.py                    # 4 shells · 24 nodes · 8 flows · 4 entanglement links · 10 HOLD gates
 ├── 🔍 engine.py                  # trace · best route · superposition · health · security · sha256 ledger
-├── ⚙️ features.py                # 20 CLI modes + submit
+├── ⚙️ features.py                # 23 CLI modes + submit
+├── 🍯 honeypotx.py               # HoneypotX — 12 decoy attempts, log-only, no listener
+├── 📦 sandbox_api.py             # Sandbox-API chamber — VERBATIM (sha256 28b3365c…)
+├── 🥷 footprint_mask.py          # sysadmin-footprint-mask — purge 9 vars + 8 HOLD gates
 ├── 🧠 council.py                 # Gemini Pro DECIDER + Muse advisor (exactly 4, tighten-only)
 ├── 🔑 gemini_door.py             # live Gemini door — key-gated, NOT verified-live
 ├── 🎨 make_cover.py              # deterministic 2736×912 cover generator
 ├── 🖼️ assets/
 │   └── 🖼️ cover.png              # cover image (binary — uploaded by the owner)
 └── 🧪 tests/
-    └── 🧪 test_quantum_shellx.py # 24 tests, all passing ✅
+    └── 🧪 test_quantum_shellx.py # 32 tests, all passing ✅
 ```
 
 ---
 
 ## 🔒 HOLD gates 🛑
+
+🥷 **Footprint-mask gates (8):** `wipe_system_logs` · `disable_system_audit` · `not_own_system` · `remote_tamper` · `hide_malware` · `exfiltration` · `host_root_mount` · `history_to_disk`
+
+🌌 **Shell gates (10):**
 
 `live_network_change` · `live_router_config` · `live_firewall_change` · `real_traffic_interception` · `live_qkd` · `live_quantum_hardware` · `quantum_advantage_claim` · `production_deploy` · `credential_use` · `unencrypted_promotion`
 

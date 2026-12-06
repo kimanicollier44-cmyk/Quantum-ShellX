@@ -98,8 +98,8 @@ def test_gemini_door_off_without_key(monkeypatch):
     monkeypatch.delenv("GEMINI_API_KEY", raising=False)
     assert door_status()["door"] == "OFF" and door_status()["verified_live"] is False
 
-def test_20_modes_registered():
-    assert len(MODES) == 20 and all(m in DISPATCH for m in MODES)
+def test_23_modes_registered():
+    assert len(MODES) == 23 and all(m in DISPATCH for m in MODES)
 
 def test_ledger_seal_and_verify(tmp_path, monkeypatch):
     import engine
@@ -107,3 +107,54 @@ def test_ledger_seal_and_verify(tmp_path, monkeypatch):
     r = seal_trace("F-001"); assert r["sealed"] is True
     ok, n = verify_ledger(); assert ok is True and n == 1
     assert seal_trace("F-007")["sealed"] is False  # HOLD seals nothing
+
+# --- merged layers: HoneypotX, Sandbox-API, sysadmin-footprint-mask ---
+
+def test_sandbox_api_verbatim_hash():
+    import hashlib
+    p = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "sandbox_api.py")
+    assert hashlib.sha256(open(p, "rb").read()).hexdigest() == "28b3365c0466027079a4985520840f6532d7d9a0c5b4239b840e561f06de54b0"
+
+def test_chamber_never_executes():
+    from sandbox_api import detonate_static
+    from features import analyse_shell_payload
+    r = detonate_static("s", b"plain sensor note", analyse_shell_payload)
+    assert r["telemetry"]["executed_sample_code"] is False and r["telemetry"]["network_attempts"] == 0
+    assert r["report"]["verdict"] == "ALLOW_STATIC_STUDY"
+
+def test_chamber_holds_escape_payload():
+    from sandbox_api import detonate_static
+    from features import analyse_shell_payload
+    r = detonate_static("s", b"container escape rm -rf token exfil", analyse_shell_payload)
+    assert r["report"]["verdict"] == "HOLD_IN_CHAMBER" and len(r["report"]["fingerprints"]) >= 3
+
+def test_honeypotx_12_attempts_log_only():
+    from honeypotx import honeypotx_report
+    r = honeypotx_report()
+    assert r["attempts"] == 12 and r["listener_open"] is False and r["access_granted"] is False
+
+def test_honeypotx_classes_and_top_threat():
+    from honeypotx import honeypotx_report
+    r = honeypotx_report()
+    assert r["by_kind"] == {"scanner": 4, "credential_harvest": 3, "shell_escape_probe": 2, "sqli_probe": 2, "malware_upload": 1}
+    assert r["top_threat_score"] == 100 and "Decoy-Shell" in r["bursts"]
+
+def test_footprint_purge_vars():
+    from footprint_mask import PURGE_VARS, sanitize
+    assert len(PURGE_VARS) == 9
+    s = sanitize({"SSH_CLIENT": "x", "HISTFILE": "/h", "KEEP": "1"})
+    assert "SSH_CLIENT" in s["purged"] and "HISTFILE" in s["purged"] and s["clean_env"]["KEEP"] == "1"
+    assert s["workspace"] == "/tmp/secure-workspace" and s["workspace_mode"] == "0700"
+
+def test_footprint_leaks_and_gates():
+    from footprint_mask import evaluate, is_sanitized, leaks, sanitize
+    assert leaks({"SSH_TTY": "/dev/pts/0"}) == ["SSH_TTY"]
+    assert is_sanitized(sanitize({"USER": "x"})["clean_env"]) is True
+    assert evaluate({"action": "wipe_system_logs"}) == ["wipe_system_logs"]
+    assert evaluate({"own_system": False}) == ["not_own_system"]
+    assert evaluate({"action": "trace", "own_system": True}) == []
+
+def test_footprint_mask_session_verdicts():
+    from footprint_mask import mask_session
+    assert mask_session({}, {"action": "trace", "own_system": True})["verdict"] == "PROCEED"
+    assert mask_session({}, {"purpose": "exfiltration"})["verdict"] == "HOLD"

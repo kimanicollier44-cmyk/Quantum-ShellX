@@ -7,7 +7,7 @@ Pure stdlib, live_calls=0. Live network / router / QKD / quantum
 hardware actions are HOLD-gated — this is a model, drill ground and
 tracer, it changes nothing on a real network.
 
-Modes: 20 features (features.MODES) + submit + check.
+Modes: 23 features (features.MODES) + submit + check.
 """
 from __future__ import annotations
 
@@ -56,7 +56,21 @@ def run_checks():
       len(decide(FLOWS[0])["advice"]) == 4 and decide(FLOWS[0])["advisor"]["decision_authority"] == "none")
     ok, _n = verify_ledger()
     t("ledger chain verifies", ok)
-    t("20 feature modes registered", len(F.MODES) == 20 and all(m in F.DISPATCH for m in F.MODES))
+    from honeypotx import honeypotx_report
+    hp = honeypotx_report()
+    t("HoneypotX: 12 decoy attempts, log-only, no access granted",
+      hp["attempts"] == 12 and hp["listener_open"] is False and hp["access_granted"] is False)
+    from sandbox_api import detonate_static
+    det = detonate_static("check-sample", b"escape rm -rf token", F.analyse_shell_payload)
+    t("Sandbox-API chamber: sample held, executed=False, network=0",
+      det["report"]["verdict"] == "HOLD_IN_CHAMBER"
+      and det["telemetry"]["executed_sample_code"] is False
+      and det["telemetry"]["network_attempts"] == 0)
+    from footprint_mask import evaluate as fp_evaluate, sanitize as fp_sanitize
+    t("Footprint mask: purges SSH_CLIENT, HOLDs wipe_system_logs",
+      "SSH_CLIENT" in fp_sanitize({"SSH_CLIENT": "x"})["purged"]
+      and fp_evaluate({"action": "wipe_system_logs"}) == ["wipe_system_logs"])
+    t("23 feature modes registered", len(F.MODES) == 23 and all(m in F.DISPATCH for m in F.MODES))
     passed = sum(1 for _, ok_ in checks if ok_)
     print(f"CHECKS {passed}/{len(checks)}")
     return 0 if passed == len(checks) else 1
