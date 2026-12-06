@@ -1,0 +1,1 @@
+Quantum-ShellX is the nested quantum shell network framework: one outer Quantum Shell holding 4 shells in order - Device, Router, Internet/Cloud and Server - with 24 synthetic nodes, 8 traced flows, latency budgets, encryption checks, a tighten-only council and a sha256-sealed ledger. Pure stdlib, live calls zero. Built for honest network models. 🌌
